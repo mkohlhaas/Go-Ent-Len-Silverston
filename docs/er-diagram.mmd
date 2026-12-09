@@ -1,0 +1,52 @@
+erDiagram
+    Party ||--|| PartyPerson : "person"
+    Party ||--|| PartyOrg : "org"
+    Party ||--o{ PartyRel : "rels_from"
+    Party ||--o{ PartyRel : "rels_to"
+    Party ||--o{ Role : "roles"
+
+    Party {
+        int id PK
+        string name
+        string type "person | organization"
+        datetime created_at
+        datetime updated_at
+    }
+    PartyPerson {
+        int id PK
+        string first_name
+        string last_name
+        string email UK
+        string phone
+        datetime date_of_birth
+        datetime created_at
+        datetime updated_at
+    }
+    PartyOrg {
+        int id PK
+        string legal_name
+        string tax_id UK
+        string industry
+        string website
+        datetime created_at
+        datetime updated_at
+    }
+    PartyRel {
+        int id PK
+        string relationship_type
+        datetime start_date
+        datetime end_date
+        text notes
+        datetime created_at
+        datetime updated_at
+    }
+    Role {
+        int id PK
+        string role_type "customer | employee | vendor | supplier"
+        string context
+        bool is_primary
+        datetime start_date
+        datetime end_date
+        datetime created_at
+        datetime updated_at
+    }
