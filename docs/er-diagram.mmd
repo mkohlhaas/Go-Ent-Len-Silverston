@@ -4,6 +4,74 @@ erDiagram
     Party ||--o{ PartyRel : "rels_from"
     Party ||--o{ PartyRel : "rels_to"
     Party ||--o{ Role : "roles"
+    Party }o--o{ OrganizationUnit : "org_units"
+    Party }o--o{ Position : "positions"
+    Party }o--o{ Asset : "assets"
+    Party }o--o{ ServiceRequest : "customers"
+    Party }o--o{ ServiceRequest : "owners"
+    Party }o--o{ Quote : "accounts"
+    Party }o--o{ Quote : "sales_reps"
+    Party }o--o{ Order : "accounts"
+    PartyPerson }o--|| Party : "party"
+    PartyOrg }o--|| Party : "party"
+    PartyRel }o--|| Party : "from_party"
+    PartyRel }o--|| Party : "to_party"
+    Role }o--|| Party : "party"
+    PositionAssignment }o--|| Party : "party"
+    ActivityParty }o--|| Party : "party"
+    Activity }o--|| Party : "owner"
+    ServiceRequest }o--|| Party : "customer"
+    Quote }o--|| Party : "account"
+    Order }o--|| Party : "account"
+
+    OrganizationUnit ||--|| OrganizationUnit : "parent"
+    OrganizationUnit }o--o{ OrganizationUnit : "children"
+    OrganizationUnit }o--o{ Position : "positions"
+
+    Position ||--|| Position : "parent"
+    Position }o--o{ Position : "children"
+    Position }o--|| OrganizationUnit : "org_unit"
+    Position }o--o{ PositionAssignment : "assignments"
+
+    PositionAssignment }o--|| Position : "position"
+
+    ProductCategory ||--|| ProductCategory : "parent"
+    ProductCategory }o--o{ ProductCategory : "children"
+    ProductCategory }o--o{ Product : "products"
+
+    Product }o--o{ PriceListItem : "price_items"
+    Product }o--o{ Asset : "assets"
+    Product }o--o{ QuoteItem : "items"
+    Product }o--o{ OrderItem : "items"
+
+    PriceList }o--o{ PriceListItem : "items"
+
+    PriceListItem }o--|| PriceList : "price_list"
+    PriceListItem }o--|| Product : "product"
+
+    Asset }o--|| Product : "product"
+    Asset }o--|| Party : "owner"
+
+    Activity }o--|| ServiceRequest : "service_request"
+    Activity }o--o{ ActivityParty : "activity_parties"
+
+    ActivityParty }o--|| Activity : "activity"
+
+    ServiceRequest }o--|| Asset : "asset"
+    ServiceRequest }o--|| OrganizationUnit : "org_unit"
+    ServiceRequest }o--o{ Activity : "activities"
+
+    Quote }o--|| PriceList : "price_list"
+    Quote }o--o{ QuoteItem : "items"
+
+    QuoteItem }o--|| Quote : "quote"
+    QuoteItem }o--|| Product : "product"
+
+    Order }o--o{ OrderItem : "items"
+
+    OrderItem }o--|| Order : "order"
+    OrderItem }o--|| Product : "product"
+    OrderItem }o--|| Asset : "asset"
 
     Party {
         int id PK
@@ -47,6 +115,171 @@ erDiagram
         bool is_primary
         datetime start_date
         datetime end_date
+        datetime created_at
+        datetime updated_at
+    }
+    OrganizationUnit {
+        int id PK
+        string name
+        string code UK
+        string unit_type "division | business_unit | department"
+        string description
+        bool active
+        datetime created_at
+        datetime updated_at
+    }
+    Position {
+        int id PK
+        string name
+        string title
+        string code UK
+        int level
+        bool active
+        datetime created_at
+        datetime updated_at
+    }
+    PositionAssignment {
+        int id PK
+        datetime start_date
+        datetime end_date
+        bool primary
+        string reason
+        datetime created_at
+        datetime updated_at
+    }
+    ProductCategory {
+        int id PK
+        string name
+        string code UK
+        string description
+        bool active
+        datetime created_at
+        datetime updated_at
+    }
+    Product {
+        int id PK
+        string name
+        string code UK
+        string description
+        string product_type "good | service | bundle"
+        float list_price
+        string currency
+        bool active
+        datetime created_at
+        datetime updated_at
+    }
+    PriceList {
+        int id PK
+        string name
+        string code UK
+        string description
+        string currency
+        datetime start_date
+        datetime end_date
+        bool active
+        datetime created_at
+        datetime updated_at
+    }
+    PriceListItem {
+        int id PK
+        float price
+        string currency
+        datetime start_date
+        datetime end_date
+        bool active
+        datetime created_at
+        datetime updated_at
+    }
+    Asset {
+        int id PK
+        string serial_number UK
+        string description
+        datetime purchase_date
+        float purchase_price
+        string status "active | retired | lost | stolen"
+        string location
+        bool active
+        datetime created_at
+        datetime updated_at
+    }
+    Activity {
+        int id PK
+        string subject
+        string activity_type "task | call | meeting | email"
+        string priority "low | medium | high"
+        string status "open | completed | cancelled"
+        text description
+        datetime due_date
+        datetime start_date
+        datetime end_date
+        bool active
+        datetime created_at
+        datetime updated_at
+    }
+    ActivityParty {
+        int id PK
+        string role "owner | attendee | cc | bcc"
+        bool primary
+        datetime created_at
+        datetime updated_at
+    }
+    ServiceRequest {
+        int id PK
+        string sr_number UK
+        string subject
+        string sr_type "question | problem | complaint | request"
+        string severity "1 | 2 | 3 | 4"
+        string status "open | assigned | closed | resolved"
+        text description
+        datetime due_date
+        datetime closed_date
+        bool active
+        datetime created_at
+        datetime updated_at
+    }
+    Quote {
+        int id PK
+        string quote_number UK
+        string name
+        string status "draft | submitted | accepted | rejected | expired"
+        float total_amount
+        string currency
+        datetime expiration_date
+        bool active
+        datetime created_at
+        datetime updated_at
+    }
+    QuoteItem {
+        int id PK
+        int quantity
+        float unit_price
+        float line_total
+        string currency
+        string description
+        datetime created_at
+        datetime updated_at
+    }
+    Order {
+        int id PK
+        string order_number UK
+        string name
+        string status "open | submitted | fulfilled | cancelled"
+        float total_amount
+        string currency
+        datetime order_date
+        datetime fulfillment_date
+        bool active
+        datetime created_at
+        datetime updated_at
+    }
+    OrderItem {
+        int id PK
+        int quantity
+        float unit_price
+        float line_total
+        string currency
+        string description
+        string fulfillment_status "pending | shipped | cancelled"
         datetime created_at
         datetime updated_at
     }

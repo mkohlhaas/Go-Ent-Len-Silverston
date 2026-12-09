@@ -28,6 +28,13 @@ func main() {
 
 	now := time.Now()
 
+	ptrStr := func(s *string) string {
+		if s == nil {
+			return ""
+		}
+		return *s
+	}
+
 	fmt.Println("=== Siebel-Inspired Party Model on Ent ===")
 	fmt.Println()
 
@@ -74,7 +81,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("failed creating org extension: %v", err)
 	}
-	fmt.Printf("PartyOrg: %s (tax_id=%v)\n", acmeOrg.LegalName, acmeOrg.TaxID)
+	fmt.Printf("PartyOrg: %s (tax_id=%s)\n", acmeOrg.LegalName, ptrStr(acmeOrg.TaxID))
 
 	// Division
 	salesDiv, err := client.OrganizationUnit.Create().
@@ -88,7 +95,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("failed creating org unit: %v", err)
 	}
-	fmt.Printf("OrgUnit: %s (code=%v)\n", salesDiv.Name, salesDiv.Code)
+	fmt.Printf("OrgUnit: %s (code=%s)\n", salesDiv.Name, ptrStr(salesDiv.Code))
 
 	// Department under division
 	salesDept, err := client.OrganizationUnit.Create().
@@ -102,7 +109,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("failed creating dept: %v", err)
 	}
-	fmt.Printf("OrgUnit: %s (code=%v)\n", salesDept.Name, salesDept.Code)
+	fmt.Printf("OrgUnit: %s (code=%s)\n", salesDept.Name, ptrStr(salesDept.Code))
 
 	// Position
 	salesMgrPos, err := client.Position.Create().
@@ -110,14 +117,14 @@ func main() {
 		SetTitle("RM").
 		SetCode("POS-RM-001").
 		SetLevel(3).
-		SetOrgUnit(salesDept).
+		AddOrgUnit(salesDept).
 		SetCreatedAt(now).
 		SetUpdatedAt(now).
 		Save(ctx)
 	if err != nil {
 		log.Fatalf("failed creating position: %v", err)
 	}
-	fmt.Printf("Position: %s (code=%s, level=%d)\n", salesMgrPos.Name, salesMgrPos.Code, salesMgrPos.Level)
+	fmt.Printf("Position: %s (code=%s, level=%d)\n", salesMgrPos.Name, ptrStr(salesMgrPos.Code), salesMgrPos.Level)
 
 	// Position assignment
 	johnPerson, err := client.PartyPerson.Create().
@@ -132,11 +139,13 @@ func main() {
 		log.Fatalf("failed creating person extension: %v", err)
 	}
 	fmt.Printf("PartyPerson: %s %s (email=%s)\n",
-		johnPerson.FirstName, johnPerson.LastName, johnPerson.Email)
+		johnPerson.FirstName, johnPerson.LastName, ptrStr(johnPerson.Email))
 
 	assign, err := client.PositionAssignment.Create().
 		SetStartDate(now).
 		SetPrimary(true).
+		AddPosition(salesMgrPos).
+		AddParty(john).
 		SetCreatedAt(now).
 		SetUpdatedAt(now).
 		Save(ctx)
@@ -159,7 +168,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("failed creating category: %v", err)
 	}
-	fmt.Printf("ProductCategory: %s (code=%s)\n", hwCat.Name, hwCat.Code)
+	fmt.Printf("ProductCategory: %s (code=%s)\n", hwCat.Name, ptrStr(hwCat.Code))
 
 	laptop, err := client.Product.Create().
 		SetName("UltraBook X1").
@@ -169,11 +178,12 @@ func main() {
 		SetCurrency("USD").
 		SetCreatedAt(now).
 		SetUpdatedAt(now).
+		AddCategory(hwCat).
 		Save(ctx)
 	if err != nil {
 		log.Fatalf("failed creating product: %v", err)
 	}
-	fmt.Printf("Product: %s (code=%s, price=%.2f)\n", laptop.Name, laptop.Code, laptop.ListPrice)
+	fmt.Printf("Product: %s (code=%s, price=%.2f)\n", laptop.Name, ptrStr(laptop.Code), laptop.ListPrice)
 
 	stdPriceList, err := client.PriceList.Create().
 		SetName("Standard Price List 2026").
@@ -186,12 +196,14 @@ func main() {
 	if err != nil {
 		log.Fatalf("failed creating price list: %v", err)
 	}
-	fmt.Printf("PriceList: %s (code=%s)\n", stdPriceList.Name, stdPriceList.Code)
+	fmt.Printf("PriceList: %s (code=%s)\n", stdPriceList.Name, ptrStr(stdPriceList.Code))
 
 	priceItem, err := client.PriceListItem.Create().
 		SetPrice(1199.00).
 		SetCurrency("USD").
 		SetStartDate(now).
+		AddPriceList(stdPriceList).
+		AddProduct(laptop).
 		SetCreatedAt(now).
 		SetUpdatedAt(now).
 		Save(ctx)
@@ -209,6 +221,8 @@ func main() {
 		SetSerialNumber("SN-UBX1-00123").
 		SetDescription("John's laptop").
 		SetStatus("active").
+		AddProduct(laptop).
+		AddOwner(john).
 		SetCreatedAt(now).
 		SetUpdatedAt(now).
 		Save(ctx)
@@ -216,7 +230,7 @@ func main() {
 		log.Fatalf("failed creating asset: %v", err)
 	}
 	fmt.Printf("Asset: %s (serial=%s, status=%s)\n",
-		laptopAsset.Description, laptopAsset.SerialNumber, laptopAsset.Status)
+		laptopAsset.Description, ptrStr(laptopAsset.SerialNumber), laptopAsset.Status)
 
 	// ------------------------------------------------------------
 	// 5. ACTIVITIES
@@ -230,6 +244,7 @@ func main() {
 		SetStatus("open").
 		SetDescription("Discuss Q1 renewal").
 		SetDueDate(now.Add(24 * time.Hour)).
+		AddOwner(john).
 		SetCreatedAt(now).
 		SetUpdatedAt(now).
 		Save(ctx)
@@ -251,6 +266,7 @@ func main() {
 		SetSeverity("2").
 		SetStatus("open").
 		SetDescription("Screen flickers on boot").
+		AddCustomer(acme).
 		SetCreatedAt(now).
 		SetUpdatedAt(now).
 		Save(ctx)
@@ -273,6 +289,7 @@ func main() {
 		SetCurrency("USD").
 		SetCreatedAt(now).
 		SetUpdatedAt(now).
+		AddAccount(acme).
 		Save(ctx)
 	if err != nil {
 		log.Fatalf("failed creating quote: %v", err)
@@ -285,6 +302,8 @@ func main() {
 		SetUnitPrice(1199.00).
 		SetLineTotal(1199.00).
 		SetCurrency("USD").
+		AddQuote(quote).
+		AddProduct(laptop).
 		SetCreatedAt(now).
 		SetUpdatedAt(now).
 		Save(ctx)
@@ -293,6 +312,12 @@ func main() {
 	}
 	fmt.Printf("QuoteItem: qty=%d, unit=%.2f, total=%.2f\n",
 		quoteItem.Quantity, quoteItem.UnitPrice, quoteItem.LineTotal)
+
+	// Link quote to item from both sides
+	_, err = quote.Update().AddItems(quoteItem).Save(ctx)
+	if err != nil {
+		log.Fatalf("failed linking quote to item: %v", err)
+	}
 
 	order, err := client.Order.Create().
 		SetOrderNumber("ORD-2026-001").
@@ -303,6 +328,7 @@ func main() {
 		SetOrderDate(now).
 		SetCreatedAt(now).
 		SetUpdatedAt(now).
+		AddAccount(acme).
 		Save(ctx)
 	if err != nil {
 		log.Fatalf("failed creating order: %v", err)
@@ -316,6 +342,8 @@ func main() {
 		SetLineTotal(1199.00).
 		SetCurrency("USD").
 		SetFulfillmentStatus("pending").
+		AddOrder(order).
+		AddProduct(laptop).
 		SetCreatedAt(now).
 		SetUpdatedAt(now).
 		Save(ctx)
@@ -334,6 +362,7 @@ func main() {
 		SetRoleType("customer").
 		SetContext("region_north").
 		SetIsPrimary(true).
+		AddParty(acme).
 		SetCreatedAt(now).
 		SetUpdatedAt(now).
 		Save(ctx)
